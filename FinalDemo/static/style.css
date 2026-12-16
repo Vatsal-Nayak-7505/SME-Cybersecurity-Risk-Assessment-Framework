@@ -1,0 +1,45 @@
+* {box-sizing:border-box}
+[hidden] {display:none!important}
+body {margin:0;background:#f3f6f8;color:#162d41;font:16px/1.5 "Segoe UI",Arial,sans-serif}
+header {background:#122e41;color:white}
+nav,main {width:min(940px,92%);margin:auto}
+nav,.bar {display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+nav {padding:19px 0;font-size:14px}
+nav a {color:white}
+main {padding:32px 0 80px;overflow-wrap:anywhere}
+a {text-decoration:none;font-weight:600;color:#006d63}
+a:hover,summary:hover {text-decoration:underline}
+h1 {letter-spacing:-1px;font-size:32px;margin:10px 0}
+h2 {font-size:20px;margin:27px 0 12px}
+p {color:#40586a;margin:9px 0}
+.card,.choice {display:block;background:white;border:1px solid #d6e0e6;border-radius:12px;padding:20px;margin:12px 0;min-width:0}
+.card.bar {display:flex}
+.card h2 {margin-top:0}
+.grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.choice {margin:0;padding:14px;cursor:pointer}
+.choice:has(:checked) {background:#e1f5ef;border-color:#118576}
+label {font-size:14px;font-weight:600}
+input,select {width:100%;font:inherit;font-weight:400;background:white;border:1px solid #a6bac7;border-radius:6px;padding:11px;margin-top:6px;color:inherit}
+input[type=checkbox] {width:auto;accent-color:#007266;margin:0 8px 0 0}
+button,.btn {display:inline-block;cursor:pointer;background:#006d63;color:white;font:600 15px "Segoe UI",Arial,sans-serif;padding:13px 19px;border:0;border-radius:7px;margin:10px 0}
+.secondary {background:#dae6ec;color:#18384c}
+summary {cursor:pointer}
+fieldset .grid {margin-top:16px}
+.counts {grid-template-columns:repeat(3,1fr);margin-top:18px}
+strong {display:block;font-size:31px;color:#006d63}
+.tag {float:right;font-weight:600;font-size:14px;background:#e7eef3;padding:3px 12px;border-radius:20px}
+.High,.Critical,.warning,#notice {color:#9c3519}
+.High,.Critical {background:#ffe4dc}
+.Medium {color:#795109;background:#fff0c7}
+.Low {color:#00584f;background:#def4eb}
+@media(max-width:640px) {
+.grid {grid-template-columns:1fr;gap:10px}
+.counts .card {display:flex;justify-content:space-between;align-items:center;margin:0;padding:10px}
+.tag {float:none;display:table;margin-top:10px}
+h1 {font-size:27px}
+}
+.meter {display:grid;grid-template-columns:75px 1fr 35px;gap:12px;align-items:center;font-size:14px}
+meter {width:100%;height:16px}
+.meta {margin:8px 0 0;color:#486070;font-size:14px}
+textarea {display:block;width:100%;resize:vertical;padding:12px;min-height:75px;font:inherit;font-weight:400;border:1px solid #a6bac7;border-radius:6px;margin:6px 0 14px}
+.finding form {background:#f4f8fa;padding:16px;border-radius:10px;margin:18px 0}

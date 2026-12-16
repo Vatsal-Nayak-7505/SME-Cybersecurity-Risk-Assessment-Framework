@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1>{{case.business}}</h1>
+<h2>Which concerns would you address first?</h2>
+<p>Ask the owner to name up to three concerns before showing the register. Map their words to the closest scenario. Record other concerns in the notes.</p>
+{% if error %}<p class="warning" role="alert">{{error}}</p>{% endif %}
+{% if options %}
+<form method="post" class="card">
+<input type="hidden" name="token" value="{{token}}">
+<div class="grid">
+<label>Source<select name="source" required><option value="">Choose…</option>
+{% for source in sources %}<option {{'selected' if request.form.source==source}}>{{source}}</option>{% endfor %}</select></label>
+<label>Reviewer role<input name="role" value="{{request.form.role}}" required></label>
+<label>Review date<input type="date" name="reviewed_on" value="{{request.form.get('reviewed_on',today)}}" required></label>
+{% for n in range(3) %}
+<label>Priority {{n+1}}<select name="choice" {{'required' if n==0}}>
+<option value="">Select a concern</option>
+{% for code,names in options.items() %}<option value="{{code}}" {{'selected' if request.form.getlist('choice')[n]==code}}>{{code}} · {{names|join(', ')}}</option>{% endfor %}
+</select></label>
+{% endfor %}
+</div>
+<p>Use Simulation for practice. Only an owner who ranked the concerns before seeing the results qualifies for an independent interview.</p>
+<label>Reason for the order and concerns outside this list<textarea name="notes">{{request.form.notes}}</textarea></label>
+<button>Save and compare</button>
+</form>
+{% else %}<p>This assessment has no eligible scenarios.</p>{% endif %}
+{% endblock %}

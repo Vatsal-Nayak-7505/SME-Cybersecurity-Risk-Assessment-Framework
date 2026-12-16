@@ -1,0 +1,43 @@
+{
+  "id": "DEMO-01",
+  "business": "Fictional retailer A",
+  "assessed_on": "2026-12-16",
+  "assessor": "Project demonstration",
+  "scope": "12 months. Purchasing tolerance one day. Delaying payroll is a serious loss. Other processes out of scope.",
+  "previous_id": null,
+  "findings": [
+    {
+      "scenario": "01", "asset": "Owner email",
+      "question": "Is MFA enforced on the owner's mailbox?",
+      "answer": "No. Some suspicious mail is filtered.",
+      "evidence": "Mock mailbox policy and repeated phishing reports.",
+      "evidence_type": "simulated",
+      "rationale": "Repeated attempts justify L4. Two days of disruption exceed tolerance (I4). Filtering alone provides partial coverage.",
+      "owner": "Email administrator", "action": "Enable MFA and verify the account policy.",
+      "review_on": "2027-01-15", "status": "rated",
+      "likelihood": 4, "impact": 4, "control": "partial"
+    },
+    {
+      "scenario": "02", "asset": "Supplier payments",
+      "question": "How do staff check changes to bank details?",
+      "answer": "The clerk accepts requests by email without checks.",
+      "evidence": "Mock payment procedure and clerk interview.",
+      "evidence_type": "simulated",
+      "rationale": "Frequent requests justify L4. One diversion could delay payroll (I4). No verification controls exist.",
+      "owner": "Finance lead", "action": "Call a known supplier number and review a redacted approval.",
+      "review_on": "2026-12-30", "status": "rated",
+      "likelihood": 4, "impact": 4, "control": "absent"
+    },
+    {
+      "scenario": "07", "asset": "Accounting ledger",
+      "question": "Can the latest ledger be restored?",
+      "answer": "Backups reportedly run. Recovery is unknown.",
+      "evidence": "Mock owner interview only.",
+      "evidence_type": "simulated",
+      "rationale": "Backup coverage and a successful restore are unconfirmed.",
+      "owner": "Bookkeeper", "action": "Provide a dated restore result and check recent entries.",
+      "review_on": "2026-12-23", "status": "pending",
+      "likelihood": null, "impact": null, "control": null
+    }
+  ]
+}

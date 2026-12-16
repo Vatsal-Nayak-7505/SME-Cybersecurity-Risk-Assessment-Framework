@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1>{{ 'Resume assessment' if case.revision else 'New assessment' }}</h1>
+{% if message %}<p class="warning" role="alert">{{message}}</p>{% endif %}
+<form method="post" action="/edit/{{case.id}}">
+{% if case.previous_id %}
+<input type="hidden" name="previous_id" value="{{case.previous_id}}">
+<p>Reassessment · Use the same business alias, a later date and fresh evidence. Check the selected assets against the original register.</p>
+{% endif %}
+<input type="hidden" name="token" value="{{token}}">
+<input type="hidden" name="revision" value="{{case.revision}}">
+<section id="profile">
+<h2>1 &nbsp; Business profile</h2>
+<div class="card grid">
+{% for key,label in [('business','Business alias'),('assessor','Assessor'),('assessed_on','Assessment date'),('scope','Scope and business tolerances')] %}
+<label>{{label}}<input required name="{{key}}" type="{{'date' if key=='assessed_on' else 'text'}}" value="{{case.get(key,'')}}"></label>
+{% endfor %}
+</div>
+<h2>2 &nbsp; Select assets and processes</h2>
+<div class="grid">
+{% for code,item in catalogue.items() %}
+<label class="choice"><input type="checkbox" name="selected" value="{{code}}" {{'checked' if code in rows}}> {{item[0]}}</label>
+{% endfor %}
+</div>
+<p role="alert" id="notice"></p>
+<button type="button" id="next">Continue to questions →</button>
+</section>
+<section id="questions" hidden>
+<button class="secondary" type="button" id="back">← Profile and assets</button>
+<h2>3 &nbsp; Questionnaire and ratings</h2>
+<p>Rate likelihood and impact before controls. Use pending when evidence is insufficient.</p>
+<details><summary>Rating guide</summary><p>Likelihood over 12 months · 1 exceptional, 2 occasional, 3 plausible, 4 frequent exposure, 5 repeated incidents.</p><p>Impact · 1 minor, 2 local delay, 3 disruption within tolerance, 4 exceeds tolerance, 5 threatens continuity or causes severe harm.</p></details>
+{% for code,item in catalogue.items() %}
+{% set row=rows.get(code,{}) %}
+{% macro field(key,title,value='',kind='text') %}
+<label>{{title}}<input required type="{{kind}}" name="{{code}}{{key}}" value="{{row.get(key,value)}}"></label>
+{% endmacro %}
+{% macro options(key,title,values) %}
+<label>{{title}}<select required name="{{code}}{{key}}"><option value="">Choose…</option>
+{% for value,name in values %}<option value="{{value}}" {{'selected' if row.get(key)==value}}>{{name}}</option>{% endfor %}
+</select></label>
+{% endmacro %}
+<fieldset class="card" data-code="{{code}}">
+<h2>{{code}} &nbsp; {{item[0]}}</h2>
+<p>{{item[1]}}</p>
+<div class="grid">
+{{field('asset','Asset or process',item[0])}}
+{{field('answer','Interview answer')}}
+{{field('evidence','Evidence or missing information')}}
+{{options('evidence_type','Evidence source',[('simulated','Simulated'),('self-reported','Self-reported'),('verified','Verified')])}}
+{{options('status','Assessment status',[('rated','Rated'),('pending','Pending evidence'),('excluded','Excluded')])}}
+{{field('rationale','Reasons for ratings or status')}}
+</div>
+<div class="scores grid">
+{% for k in ['likelihood','impact'] %}{{options(k,k|capitalize,[(1,1),(2,2),(3,3),(4,4),(5,5)])}}{% endfor %}
+{{options('control','Control coverage',[('absent','Absent × 1.0'),('partial','Partial × 0.7'),('documented','Implemented and documented × 0.4'),('mature','Mature and tested × 0.2')])}}
+</div>
+<div class="grid">{{field('owner','Responsible person')}}{{field('action','Action or follow-up')}}{{field('review_on','Review date','','date')}}</div>
+</fieldset>
+{% endfor %}
+<button name="intent" value="finish">Save and view risk register →</button>
+</section>
+<button class="secondary" formnovalidate name="intent" value="draft">Save draft</button>
+</form>
+<script src="/static/form.js"></script>
+{% endblock %}

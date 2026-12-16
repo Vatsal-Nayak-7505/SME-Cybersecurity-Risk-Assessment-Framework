@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="bar"><h1>{{case.business}}</h1><a href="/">All assessments</a></div>
+<p>{{case.assessed_on}} · {{case.assessor}} · {{case.model}}</p>
+<p>{{case.scope}}</p>
+<div class="grid counts">
+{% for key,title in [('rated','Ranked risks'),('pending','Pending evidence'),('excluded','Excluded')] %}
+<div class="card">{{title}}<strong>{{rows|selectattr('status','equalto',key)|list|length}}</strong></div>
+{% endfor %}
+</div>
+<div class="bar">
+<a class="btn" href="{{url_for('report',key=case.id)}}">Download PDF</a>
+<a href="{{url_for('reassess',key=case.id)}}">Start reassessment →</a>
+</div>
+{% if case.previous_id %}<p><a href="{{url_for('results',key=case.previous_id)}}">View previous assessment</a></p>{% endif %}
+{% for later in related %}<p><a href="{{url_for('results',key=later.id)}}">Reassessment · {{later.assessed_on}}</a></p>{% endfor %}
+{% set plans=rows|selectattr('plan','defined')|list %}
+<div class="card">
+<b>Mitigation progress</b>
+<p>{{plans|selectattr('plan.state','equalto','Verified')|list|length}} of {{plans|length}} verified · {{plans|selectattr('late')|list|length}} overdue</p>
+{% for level in ['Critical','High','Medium','Low'] %}
+{% set count=rows|selectattr('tier','equalto',level)|list|length %}
+<div class="meter"><span>{{level}}</span><meter min="0" max="{{(rows|selectattr('priority')|list|length) or 1}}" value="{{count}}"></meter>{{count}}</div>
+{% endfor %}
+</div>
+<section id="priorities">
+<h2>Priority comparison</h2>
+{% if not reviews|selectattr('source','equalto','Independent interview')|list %}
+<p>Independent owner ranking pending.</p>
+{% endif %}
+{% for review in reviews %}
+<div class="card"><b>{{review.source}} · {{review.role}} · {{review.reviewed_on}}</b>
+<p>{{review.summary}}</p><p>{{review.notes}}</p></div>
+{% endfor %}
+<a href="{{url_for('priorities',key=case.id)}}">Record a priority list →</a>
+</section>
+<h2 id="register">Risk register</h2>
+{% for row in rows %}
+<details class="card finding" {% if request.args.get("focus")==row.asset %}open{% endif %}>
+<summary><b>{{ '#' ~ row.priority ~ ' / ' if row.priority else '' }}{{row.scenario}} &nbsp; {{row.asset}}</b>
+<span class="tag {{row.tier}}">{{ '%.1f'|format(row.residual) ~ ' · ' ~ row.tier if row.priority else ('Pending evidence' if row.status=='pending' else 'Excluded') }}</span>
+{% if row.owner_review %}Owner review required{% endif %}{% if row.plan %}<div class="meta">{{row.plan.state}} · {{row.plan.owner}} · Due {{row.plan.due}}{% if row.late %} · Overdue{% endif %}</div>{% endif %}</summary>
+{% if row.priority %}<p>Likelihood {{row.likelihood}} × impact {{row.impact}} = {{row.raw_score}} raw.
+{{row.control|capitalize}} controls × {{'%.1f'|format(row.residual / row.raw_score)}} = {{'%.1f'|format(row.residual)}} residual.</p>{% endif %}
+<p><b>{{row.question}}</b><br>{{row.answer}}</p>
+<p>Evidence ({{row.evidence_type}}) · {{row.evidence}}</p>
+<p>{{row.rationale}}</p>
+{% if row.plan %}
+{% set plan=row.plan %}
+<h2>Mitigation and follow-up</h2>
+<p><b>Suggested action</b> · {{row.suggestion}}</p>
+<p><b>Evidence to check</b> · {{row.check}}</p>
+<form method="post" action="/treatment">
+<input type="hidden" name="token" value="{{token}}">
+<input type="hidden" name="key" value="{{case.id}}">
+<input type="hidden" name="asset" value="{{row.asset}}">
+<input type="hidden" name="scenario" value="{{row.scenario}}">
+<input type="hidden" name="revision" value="{{plan.revision}}">
+<label>Action<textarea name="action" required>{{plan.action}}</textarea></label>
+<div class="grid">
+<label>Owner<input name="owner" value="{{plan.owner}}" required></label>
+<label>Due date<input name="due" type="date" min="{{case.assessed_on}}" value="{{plan.due}}" required></label>
+<label>Status<select name="state">{% for state in states %}<option {{'selected' if state==plan.state}}>{{state}}</option>{% endfor %}</select></label>
+<label>Evidence or progress note<input name="proof" value="{{plan.proof}}" {{'required' if plan.state=='Verified'}}></label>
+</div>
+<p>Verification requires evidence. Use a reassessment to update risk ratings.</p>
+<button>Save update</button>
+</form>
+<details><summary>Action history ({{row.history|length}} updates)</summary>
+{% for entry in row.history %}<p><b>{{entry.changed}} UTC · {{entry.state}}</b><br>{{entry.owner}} · Due {{entry.due}} · {{entry.action}}<br>{{entry.proof}}</p>{% endfor %}
+<p>Original plan · {{row.owner}} · {{row.review_on}} · {{row.action}}</p></details>
+{% endif %}
+</details>
+{% endfor %}
+<script>
+for (const form of document.querySelectorAll('.finding form')) {
+    form.elements.state.onchange = () => {
+        form.elements.proof.required = form.elements.state.value === 'Verified';
+    };
+}
+</script>
+{% endblock %}

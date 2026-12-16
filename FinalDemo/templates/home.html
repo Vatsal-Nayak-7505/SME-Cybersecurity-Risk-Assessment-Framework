@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="bar"><h1>Assessments</h1><a class="btn" href="/new">+ New assessment</a></div>
+{% if drafts %}<h2>Saved drafts</h2>
+{% for case in drafts %}
+<a class="card bar" href="/draft/{{case.id}}"><b>{{case.business or 'Untitled business'}}</b><span>Resume draft →</span></a>
+{% endfor %}{% endif %}
+<h2>Completed assessments</h2>
+{% for case in cases %}
+<a class="card bar" href="{{url_for('results', key=case.id)}}"><div><b>{{case.business}}</b><p>{{case.assessed_on}} · {{case.assessor}}</p></div><span>Open register →</span></a>
+<a href="{{url_for('priorities',key=case.id)}}">Record priorities before viewing scores →</a>
+{% else %}<p>Start a new assessment to build your first risk register.</p>{% endfor %}
+{% endblock %}

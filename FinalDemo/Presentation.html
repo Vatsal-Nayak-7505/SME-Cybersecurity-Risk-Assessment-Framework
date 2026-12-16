@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SME cybersecurity risk assessment | Vatsal Nayak</title>
+<style>
+*{box-sizing:border-box}body{background:#102f41;color:#f7faf9;font:clamp(18px,2.05vw,34px)/1.4 "Segoe UI",Arial,sans-serif;margin:0}
+main{width:88%;margin:auto;min-height:100svh;display:flex;flex-direction:column;justify-content:space-between;padding:4vh 0}
+header,footer{font-size:.7em;display:flex;align-items:center;justify-content:space-between;gap:12px;color:#9ce1cf}
+h1,h2{line-height:1.12;letter-spacing:-.035em;margin:.35em 0}h1{font-size:2.85em;max-width:17em}h2{font-size:1.85em}
+p{max-width:48em}b{color:#9ce1cf}button{background:#c7eee5;color:#102f41;border:0;border-radius:6px;padding:10px 18px;font:inherit;cursor:pointer}
+button:disabled{opacity:.4}table{border-collapse:collapse;width:100%;font-size:.88em}td,th{text-align:left;border-bottom:1px solid #50717f;padding:.55em .35em}th{color:#9ce1cf}
+@media print{body{color:black;background:white}section[hidden],section{display:block;break-after:page}header,footer{display:none}b,th{color:#18574c}}
+</style>
+<main>
+<header><span>VATSAL NAYAK &nbsp; / &nbsp; GANPAT UNIVERSITY</span><span id="counter"></span></header>
+<section><h1>Cybersecurity risk assessment for small businesses</h1><p>How should a business choose which risk to address first?</p><b>Three simulated cases</b></section>
+<section hidden><h2>Each business faces a different first decision</h2>
+<table><tr><th>Business</th><th>Top risk</th><th>Score</th><th>Action</th></tr>
+<tr><td>Retail</td><td>Payment fraud</td><td>16.0 High</td><td>Verify supplier bank changes.</td></tr>
+<tr><td>Accounting</td><td>Client data exposure</td><td>16.0 High</td><td>Restrict sharing links.</td></tr>
+<tr><td>Workshop</td><td>Ransomware</td><td>20.0 Critical</td><td>Test schedule recovery.</td></tr></table>
+<p>The model ranked 10 of 11 findings. The retailer still needs evidence that staff can recover the ledger.</p></section>
+<section hidden><h2>How the retailer’s email score works</h2>
+<p><b>4 likelihood × 4 impact × 0.7 partial coverage = 11.2, Medium</b></p>
+<p>Repeated attempts target the mailbox. Losing access for two days exceeds the owner’s one-day tolerance. Filtering provides some protection.</p>
+<p>The email administrator should enforce multifactor authentication and check the policy for exceptions.</p></section>
+<section hidden><h2>Verification preserves the original assessment</h2>
+<p>In the simulated retail case, the finance lead records a callback check. The original supplier payment score remains <b>16.0, High</b>.</p>
+<p>A later assessment could justify a 0.4 multiplier for documented controls. Holding likelihood and impact constant would give <b>6.4, Medium</b>. This is a hypothetical result.</p></section>
+<section hidden><h2>The same three concerns can imply different work</h2>
+<p>Workshop comparison using a simulated priority list</p>
+<table><tr><th>Rank</th><th>Model</th><th>Practice reviewer</th></tr>
+<tr><td>1</td><td>Production schedule</td><td>Billing terminal</td></tr>
+<tr><td>2</td><td>Billing terminal</td><td>Production schedule</td></tr>
+<tr><td>3</td><td>Online orders</td><td>Online orders</td></tr></table>
+<p>All three concerns overlap. The first choice differs. Which process has a working fallback?</p></section>
+<section hidden><h2>What remains to validate in the field?</h2>
+<p>All ten calculated scores matched the expected values. <b>Independent business-owner rankings remain pending.</b></p>
+<p>Ask each owner to rank concerns before revealing scores. Compare first choices and shared concerns, investigate omissions and record the agreed action.</p>
+<p>Use a dated reassessment to measure changes after implementation.</p></section>
+<footer><button id="prev">Previous</button><span>SME risk assessment / Model v1.0</span><button id="next">Next</button></footer>
+</main>
+<script>
+const pages = [...document.querySelectorAll('section')];
+let current = 0;
+function show(index) {
+  current = Math.max(0, Math.min(index, pages.length - 1));
+  pages.forEach((page,i) => page.hidden = i !== current);
+  document.querySelector('#counter').textContent = (current+1)+' / '+pages.length;
+  document.querySelector('#prev').disabled = current === 0;
+  document.querySelector('#next').disabled = current === pages.length-1;
+}
+document.querySelector('#prev').onclick = () => show(current-1);
+document.querySelector('#next').onclick = () => show(current+1);
+document.addEventListener('keydown', event => {
+  if(event.key === 'ArrowLeft') show(current-1);
+  if(event.key === 'ArrowRight') show(current+1);
+});
+show(0);
+</script></html>
