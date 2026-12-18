@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SME Cybersecurity Risk Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0B141F;
+    --panel:#121D2C;
+    --panel-alt:#182739;
+    --border:#233448;
+    --border-soft:#1B2A3C;
+    --text:#E8EEF6;
+    --text-dim:#8CA0B9;
+    --text-faint:#5D7590;
+    --accent:#49B8A6;
+    --accent-soft:rgba(73,184,166,0.12);
+    --critical:#E2583B;
+    --critical-soft:rgba(226,88,59,0.16);
+    --high:#EFA357;
+    --high-soft:rgba(239,163,87,0.16);
+    --medium:#EFCE68;
+    --medium-soft:rgba(239,206,104,0.14);
+    --low:#6FCB94;
+    --low-soft:rgba(111,203,148,0.14);
+    --font-display:'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+    --font-body:'Inter', ui-sans-serif, system-ui, sans-serif;
+    --font-mono:'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(1200px 600px at 15% -10%, rgba(73,184,166,0.07), transparent 60%),
+      radial-gradient(900px 500px at 100% 0%, rgba(226,88,59,0.05), transparent 55%),
+      var(--bg);
+    color:var(--text);
+    font-family:var(--font-body);
+    -webkit-font-smoothing:antialiased;
+    padding:28px 28px 60px;
+  }
+  .wrap{max-width:1280px;margin:0 auto;}
+
+  /* ---------- Header ---------- */
+  .header{
+    display:flex; justify-content:space-between; align-items:flex-end;
+    gap:24px; flex-wrap:wrap;
+    padding-bottom:22px; margin-bottom:26px;
+    border-bottom:1px solid var(--border);
+  }
+  .header-left .eyebrow{
+    font-family:var(--font-mono); font-size:11px; letter-spacing:0.14em;
+    text-transform:uppercase; color:var(--accent); margin-bottom:8px;
+    display:flex; align-items:center; gap:8px;
+  }
+  .eyebrow .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);}
+  .header-left h1{
+    font-family:var(--font-display); font-size:30px; font-weight:600;
+    margin:0 0 6px 0; letter-spacing:-0.01em;
+  }
+  .header-left p{margin:0;color:var(--text-dim);font-size:14px;max-width:560px;line-height:1.5;}
+  .header-right{
+    display:flex; gap:10px; align-items:center; flex-wrap:wrap;
+  }
+  .legend{
+    display:flex; gap:14px; background:var(--panel); border:1px solid var(--border);
+    border-radius:10px; padding:10px 16px; font-family:var(--font-mono); font-size:11.5px;
+  }
+  .legend-item{display:flex;align-items:center;gap:6px;color:var(--text-dim);}
+  .legend-swatch{width:9px;height:9px;border-radius:2px;}
+
+  /* ---------- KPI row ---------- */
+  .kpis{
+    display:grid; grid-template-columns:repeat(5,1fr); gap:14px; margin-bottom:26px;
+  }
+  .kpi{
+    background:var(--panel); border:1px solid var(--border); border-radius:12px;
+    padding:16px 18px; position:relative; overflow:hidden;
+  }
+  .kpi::before{
+    content:''; position:absolute; left:0; top:0; bottom:0; width:3px; background:var(--kc,var(--accent));
+  }
+  .kpi .label{font-family:var(--font-mono); font-size:10.5px; letter-spacing:0.08em; text-transform:uppercase; color:var(--text-faint); margin-bottom:8px;}
+  .kpi .value{font-family:var(--font-display); font-size:28px; font-weight:600; line-height:1;}
+  .kpi .sub{font-size:11.5px; color:var(--text-dim); margin-top:6px;}
+
+  /* ---------- Panels ---------- */
+  .panel{
+    background:var(--panel); border:1px solid var(--border); border-radius:14px;
+    padding:22px; margin-bottom:22px;
+  }
+  .panel-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:10px;}
+  .panel-head h2{font-family:var(--font-display); font-size:17px; font-weight:600; margin:0; letter-spacing:-0.01em;}
+  .panel-head .desc{font-size:12.5px; color:var(--text-dim); margin-top:3px;}
+
+  .two-col{display:grid; grid-template-columns:1.15fr 1fr; gap:22px; align-items:start;}
+  @media (max-width:980px){ .two-col{grid-template-columns:1fr;} .kpis{grid-template-columns:repeat(2,1fr);} }
+
+  /* ---------- Risk matrix (signature element) ---------- */
+  .matrix-shell{display:flex; gap:14px;}
+  .matrix-axis-y{
+    display:flex; flex-direction:column; justify-content:space-between;
+    font-family:var(--font-mono); font-size:10px; color:var(--text-faint);
+    padding:4px 0; writing-mode:vertical-rl; text-orientation:mixed; text-align:right;
+  }
+  .matrix-col{flex:1;}
+  .matrix-grid{
+    display:grid; grid-template-columns:repeat(5,1fr); grid-template-rows:repeat(5,72px);
+    gap:3px; position:relative; border-radius:8px; overflow:hidden;
+  }
+  .mcell{position:relative; border-radius:3px;}
+  .matrix-axis-x{
+    display:grid; grid-template-columns:repeat(5,1fr); margin-top:8px;
+    font-family:var(--font-mono); font-size:10px; color:var(--text-faint); text-align:center;
+  }
+  .dot{
+    position:absolute; width:15px; height:15px; border-radius:50%;
+    border:2px solid rgba(11,20,31,0.9); cursor:pointer;
+    transform:translate(-50%,-50%);
+    box-shadow:0 0 0 0 rgba(0,0,0,0); transition:transform .15s ease, box-shadow .15s ease;
+  }
+  .dot:hover{transform:translate(-50%,-50%) scale(1.35); z-index:5;}
+  .dot.active{transform:translate(-50%,-50%) scale(1.45); z-index:6; box-shadow:0 0 0 4px rgba(255,255,255,0.15);}
+
+  .risk-detail{
+    margin-top:14px; padding:14px 16px; background:var(--panel-alt); border:1px solid var(--border-soft);
+    border-radius:10px; font-size:13px; min-height:64px;
+  }
+  .risk-detail .rd-title{font-weight:600; font-size:14px; margin-bottom:4px;}
+  .risk-detail .rd-meta{display:flex; gap:14px; flex-wrap:wrap; color:var(--text-dim); font-family:var(--font-mono); font-size:11.5px; margin-top:6px;}
+  .tier-badge{
+    display:inline-block; padding:2px 9px; border-radius:20px; font-family:var(--font-mono);
+    font-size:10.5px; font-weight:600; letter-spacing:0.03em;
+  }
+
+  /* ---------- Table ---------- */
+  .filters{display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap;}
+  .chip{
+    font-family:var(--font-mono); font-size:11px; padding:6px 12px; border-radius:20px;
+    border:1px solid var(--border); background:transparent; color:var(--text-dim); cursor:pointer;
+    transition:all .15s ease;
+  }
+  .chip:hover{border-color:var(--accent); color:var(--text);}
+  .chip.active{background:var(--accent-soft); border-color:var(--accent); color:var(--accent);}
+
+  table{width:100%; border-collapse:collapse; font-size:12.5px;}
+  thead th{
+    text-align:left; font-family:var(--font-mono); font-size:10px; letter-spacing:0.06em;
+    text-transform:uppercase; color:var(--text-faint); padding:8px 10px; border-bottom:1px solid var(--border);
+  }
+  tbody td{padding:10px 10px; border-bottom:1px solid var(--border-soft); vertical-align:middle;}
+  tbody tr{cursor:pointer; transition:background .12s ease;}
+  tbody tr:hover{background:var(--panel-alt);}
+  tbody tr.selected{background:var(--accent-soft);}
+  .biz-tag{font-family:var(--font-mono); font-size:10.5px; color:var(--text-faint);}
+  .score-bar-wrap{display:flex; align-items:center; gap:8px;}
+  .score-bar-bg{flex:1; height:6px; background:var(--border-soft); border-radius:3px; overflow:hidden; max-width:70px;}
+  .score-bar-fill{height:100%; border-radius:3px;}
+  .score-num{font-family:var(--font-mono); font-weight:600; width:30px; text-align:right;}
+
+  /* ---------- NIST cycle ---------- */
+  .nist-wrap{display:flex; gap:26px; align-items:center; flex-wrap:wrap;}
+  .nist-ring{flex-shrink:0;}
+  .nist-detail{flex:1; min-width:260px;}
+  .nist-node{cursor:pointer;}
+  .nist-node text{font-family:var(--font-mono);}
+  .nist-detail-box{
+    background:var(--panel-alt); border:1px solid var(--border-soft); border-radius:10px;
+    padding:16px 18px; font-size:13px; line-height:1.55;
+  }
+  .nist-detail-box h3{margin:0 0 8px 0; font-family:var(--font-display); font-size:16px;}
+  .nist-detail-box .tag{font-family:var(--font-mono); font-size:10.5px; color:var(--accent); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:6px; display:block;}
+
+  /* ---------- Mitigation accordion ---------- */
+  .accordion-item{border-bottom:1px solid var(--border-soft);}
+  .accordion-item:last-child{border-bottom:none;}
+  .acc-head{
+    display:flex; justify-content:space-between; align-items:center; padding:13px 4px;
+    cursor:pointer; font-size:13.5px; font-weight:600;
+  }
+  .acc-head .chev{color:var(--text-faint); transition:transform .2s ease; font-family:var(--font-mono);}
+  .acc-head.open .chev{transform:rotate(90deg); color:var(--accent);}
+  .acc-body{display:none; padding:0 4px 16px; grid-template-columns:repeat(3,1fr); gap:12px;}
+  .acc-body.open{display:grid;}
+  .tier-col{background:var(--panel-alt); border:1px solid var(--border-soft); border-radius:8px; padding:12px 14px;}
+  .tier-col .tier-label{font-family:var(--font-mono); font-size:10px; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:6px; display:block;}
+  .tier-col p{margin:0; font-size:12px; color:var(--text-dim); line-height:1.5;}
+  @media (max-width:760px){ .acc-body{grid-template-columns:1fr;} }
+
+  /* ---------- Case studies ---------- */
+  .case-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:16px;}
+  @media (max-width:900px){ .case-grid{grid-template-columns:1fr;} }
+  .case-card{background:var(--panel-alt); border:1px solid var(--border-soft); border-radius:12px; padding:16px 18px;}
+  .case-card h3{font-family:var(--font-display); font-size:15px; margin:0 0 4px 0;}
+  .case-card .sector{font-family:var(--font-mono); font-size:10.5px; color:var(--text-faint); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:10px;}
+  .case-bar-row{display:flex; align-items:center; gap:8px; margin-bottom:7px;}
+  .case-bar-row .rn{font-size:11px; color:var(--text-dim); flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .case-bar-bg{width:70px; height:6px; background:var(--border-soft); border-radius:3px; overflow:hidden;}
+  .case-bar-fill{height:100%; border-radius:3px;}
+  .case-score{font-family:var(--font-mono); font-size:11px; width:24px; text-align:right; color:var(--text-dim);}
+  .case-summary{margin-top:10px; padding-top:10px; border-top:1px solid var(--border); font-size:12px; color:var(--text-dim); line-height:1.5;}
+
+  /* ---------- Checklist ---------- */
+  .check-groups{display:grid; grid-template-columns:repeat(4,1fr); gap:16px;}
+  @media (max-width:980px){ .check-groups{grid-template-columns:repeat(2,1fr);} }
+  @media (max-width:600px){ .check-groups{grid-template-columns:1fr;} }
+  .check-group h4{font-family:var(--font-display); font-size:13.5px; margin:0 0 10px 0; color:var(--accent);}
+  .check-item{display:flex; align-items:flex-start; gap:9px; font-size:12.5px; color:var(--text-dim); margin-bottom:10px; cursor:pointer; line-height:1.45;}
+  .check-item.done{color:var(--text-faint); text-decoration:line-through;}
+  .checkbox{
+    width:16px; height:16px; border-radius:4px; border:1.5px solid var(--border); flex-shrink:0; margin-top:1px;
+    display:flex; align-items:center; justify-content:center; transition:all .15s ease;
+  }
+  .checkbox.done{background:var(--accent); border-color:var(--accent);}
+  .checkbox svg{width:10px; height:10px; opacity:0;}
+  .checkbox.done svg{opacity:1;}
+  .progress-track{height:5px; background:var(--border-soft); border-radius:3px; overflow:hidden; margin:14px 0 4px;}
+  .progress-fill{height:100%; background:var(--accent); border-radius:3px; transition:width .3s ease;}
+  .progress-label{font-family:var(--font-mono); font-size:11px; color:var(--text-dim); text-align:right;}
+
+  .footer-note{text-align:center; color:var(--text-faint); font-size:11px; font-family:var(--font-mono); margin-top:28px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="header">
+    <div class="header-left">
+      <div class="eyebrow"><span class="dot"></span>SME Cybersecurity Risk Assessment</div>
+      <h1>Risk Posture Dashboard</h1>
+      <p>Live view of the risk register, NIST-adapted assessment cycle, and mitigation coverage built from the framework's Section 3&nbsp;–&nbsp;5 model and case studies.</p>
+    </div>
+    <div class="header-right">
+      <div class="legend">
+        <div class="legend-item"><span class="legend-swatch" style="background:var(--critical)"></span>Critical</div>
+        <div class="legend-item"><span class="legend-swatch" style="background:var(--high)"></span>High</div>
+        <div class="legend-item"><span class="legend-swatch" style="background:var(--medium)"></span>Medium</div>
+        <div class="legend-item"><span class="legend-swatch" style="background:var(--low)"></span>Low</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="kpis" id="kpiRow"></div>
+
+  <div class="two-col">
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Risk Radar</h2>
+          <div class="desc">Likelihood × Impact — each point is a risk from the register. Click a point for detail.</div>
+        </div>
+      </div>
+      <div class="matrix-shell">
+        <div class="matrix-axis-y">LIKELIHOOD →</div>
+        <div class="matrix-col">
+          <div class="matrix-grid" id="matrixGrid"></div>
+          <div class="matrix-axis-x" id="matrixAxisX"></div>
+          <div style="text-align:center;font-family:var(--font-mono);font-size:10px;color:var(--text-faint);margin-top:6px;">IMPACT →</div>
+        </div>
+      </div>
+      <div class="risk-detail" id="riskDetail">
+        <span style="color:var(--text-faint);">Select a point on the radar or a row in the register to see full detail here.</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Risk Register</h2>
+          <div class="desc">12 scored risks across three validation case studies.</div>
+        </div>
+      </div>
+      <div class="filters" id="filterRow"></div>
+      <table>
+        <thead>
+          <tr><th>Risk</th><th>Business</th><th>Residual</th><th>Tier</th></tr>
+        </thead>
+        <tbody id="riskTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <div>
+        <h2>NIST CSF 2.0 — SME Assessment Cycle</h2>
+        <div class="desc">Click a function to see its SME-adapted application.</div>
+      </div>
+    </div>
+    <div class="nist-wrap">
+      <div class="nist-ring" id="nistRing"></div>
+      <div class="nist-detail">
+        <div class="nist-detail-box" id="nistDetailBox"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <div>
+        <h2>Mitigation Library</h2>
+        <div class="desc">Tiered controls by risk category — expand a category to compare tiers.</div>
+      </div>
+    </div>
+    <div id="accordion"></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <div>
+        <h2>Case Study Comparison</h2>
+        <div class="desc">Residual risk scores across the three validation businesses.</div>
+      </div>
+    </div>
+    <div class="case-grid" id="caseGrid"></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <div>
+        <h2>Best Practice Checklist</h2>
+        <div class="desc">Track adoption of the Section 6 recommendations. Not saved between sessions.</div>
+      </div>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    <div class="progress-label" id="progressLabel">0 / 0 complete</div>
+    <div class="check-groups" id="checkGroups" style="margin-top:14px;"></div>
+  </div>
+
+  <div class="footer-note">SME CYBERSECURITY RISK ASSESSMENT FRAMEWORK — COMPANION DASHBOARD</div>
+</div>
+
+<script>
+/* ================= DATA ================= */
+const TIER_COLOR = { Critical:'var(--critical)', High:'var(--high)', Medium:'var(--medium)', Low:'var(--low)' };
+const TIER_SOFT  = { Critical:'var(--critical-soft)', High:'var(--high-soft)', Medium:'var(--medium-soft)', Low:'var(--low-soft)' };
+
+function tierOf(score){
+  if(score>=20) return 'Critical';
+  if(score>=12) return 'High';
+  if(score>=6) return 'Medium';
+  return 'Low';
+}
+
+const risks = [
+  {id:1, name:"Phishing targeting the owner's email", biz:'Retail (A)', cat:'Phishing', l:4, i:4, cem:1.0},
+  {id:2, name:'POS system unpatched / legacy OS', biz:'Retail (A)', cat:'Unpatched Software', l:3, i:4, cem:0.7},
+  {id:3, name:'No backup of accounting data', biz:'Retail (A)', cat:'Data Loss', l:3, i:5, cem:1.0},
+  {id:4, name:'Shared Wi-Fi password (staff + guests)', biz:'Retail (A)', cat:'Access Controls', l:4, i:2, cem:1.0},
+  {id:5, name:'Business email compromise / invoice fraud', biz:'Prof. Services (B)', cat:'Phishing', l:4, i:5, cem:0.7},
+  {id:6, name:'Departing employee retains file access', biz:'Prof. Services (B)', cat:'Insider Threats', l:3, i:4, cem:1.0},
+  {id:7, name:'Client data shared via unencrypted email', biz:'Prof. Services (B)', cat:'Data Loss', l:3, i:4, cem:0.7},
+  {id:8, name:'Third-party bookkeeping software breach', biz:'Prof. Services (B)', cat:'Third-Party', l:2, i:5, cem:0.7},
+  {id:9, name:'Ransomware via vendor remote-access account', biz:'Manufacturing (C)', cat:'Ransomware', l:4, i:5, cem:1.0},
+  {id:10, name:'Legacy OT systems unable to receive patches', biz:'Manufacturing (C)', cat:'Unpatched Software', l:4, i:4, cem:1.0},
+  {id:11, name:'No network segmentation OT / office IT', biz:'Manufacturing (C)', cat:'Ransomware', l:3, i:5, cem:1.0},
+  {id:12, name:'Physical access via unlocked server room door', biz:'Manufacturing (C)', cat:'Physical Security', l:2, i:3, cem:1.0},
+].map(r=>{
+  const raw = r.l*r.i;
+  const residual = +(raw*r.cem).toFixed(1);
+  return {...r, raw, residual, tier: tierOf(residual)};
+});
+
+const nistFns = [
+  {key:'Govern', desc:'Establish and monitor the risk management strategy, roles, and policies.', sme:'Owner/manager designates a single risk owner, adopts a one-page security policy, and reviews it annually.'},
+  {key:'Identify', desc:'Understand assets, data, systems, and the risks to them.', sme:'Maintain a simple asset inventory and a live risk register like the one in this dashboard.'},
+  {key:'Protect', desc:'Implement safeguards to limit or contain the impact of an incident.', sme:'MFA, patch management, access control, employee training, endpoint protection.'},
+  {key:'Detect', desc:'Identify cybersecurity events in a timely manner.', sme:'Centralized logging or low-cost monitoring; alerts from antivirus/EDR and cloud platforms.'},
+  {key:'Respond', desc:'Take action regarding a detected incident.', sme:'A one-page incident response plan: who to call, how to isolate systems, how to notify customers.'},
+  {key:'Recover', desc:'Restore capabilities or services impaired by an incident.', sme:'Tested backup restoration process and a documented recovery time objective for critical systems.'},
+];
+
+const mitigations = [
+  {cat:'Phishing & Social Engineering', t1:'Enable built-in email spam/phishing filters; require dual approval for payment changes.', t2:'Quarterly staff phishing-simulation training; DMARC/SPF/DKIM email authentication.', t3:'Managed security awareness platform with reporting and metrics.'},
+  {cat:'Ransomware', t1:'Keep OS/software updated; disable unnecessary macros and remote access ports.', t2:'Endpoint Detection & Response (EDR) tool; offline/immutable backups tested quarterly.', t3:'24/7 managed detection and response (MDR); segmented network architecture.'},
+  {cat:'Insider Threats', t1:'Apply least-privilege access; formal offboarding checklist to revoke access same day.', t2:'Role-based access control (RBAC); periodic access reviews.', t3:'User behavior analytics / data loss prevention (DLP) tooling.'},
+  {cat:'Unpatched Software', t1:'Enable automatic updates on all endpoints and servers.', t2:'Centralized patch management tool with monthly patch cadence.', t3:'Vulnerability scanning and remediation SLA program.'},
+  {cat:'Access Controls', t1:'Enforce MFA on email and financial accounts; unique logins per user.', t2:'Single sign-on (SSO) with a password manager for all staff.', t3:'Identity and access management (IAM) platform with conditional access.'},
+  {cat:'Third-Party', t1:'Maintain a list of vendors with access to your systems/data.', t2:'Vendor security questionnaire before onboarding; breach-notification clauses.', t3:'Continuous third-party risk monitoring service.'},
+  {cat:'Data Loss', t1:'Follow the 3-2-1 backup rule; test restores twice a year.', t2:'Automated, versioned cloud backups with defined RPO/RTO.', t3:'Disaster recovery site or failover environment.'},
+  {cat:'Physical Security', t1:'Lock server/network closets; enforce automatic screen locks.', t2:'Badge/keycard access for restricted areas; asset tagging.', t3:'CCTV and access-log monitoring integrated with IT alerts.'},
+];
+
+const caseStudies = [
+  {name:'Independent Retail', sector:'Retail · 12 employees', ids:[1,2,3,4], summary:'MFA + automated backups moved both Critical-tier risks to Medium within one quarter.'},
+  {name:'Professional Services', sector:'Advisory · 35 employees', ids:[5,6,7,8], summary:'Offboarding checklist and encrypted file sharing brought all four risks below the High threshold.'},
+  {name:'Light Manufacturing', sector:'Manufacturing · 60 employees', ids:[9,10,11,12], summary:'Network segmentation addressed the Critical OT risk that could not be patched directly.'},
+];
+
+const checklist = {
+  'Governance': [
+    'Assign a named risk owner',
+    'Re-score the risk register quarterly',
+    'Keep a one-page incident response plan',
+  ],
+  'Technical Baseline': [
+    'Enforce MFA on all key accounts',
+    'Apply the 3-2-1 backup rule',
+    'Enable automatic patching',
+    'Apply least-privilege access',
+  ],
+  'People & Culture': [
+    'Run recurring phishing-awareness exercises',
+    'Make it easy to report suspicious activity',
+    'Require verbal confirmation for payment changes',
+  ],
+  'Third Parties': [
+    'Maintain a current vendor access list',
+    'Require time-limited vendor remote access',
+    'Include breach-notification clauses in contracts',
+  ],
+};
+
+/* ================= KPI ROW ================= */
+function renderKPIs(){
+  const counts = {Critical:0,High:0,Medium:0,Low:0};
+  risks.forEach(r=>counts[r.tier]++);
+  const avg = (risks.reduce((s,r)=>s+r.residual,0)/risks.length).toFixed(1);
+  const top = [...risks].sort((a,b)=>b.residual-a.residual)[0];
+  const cards = [
+    {label:'Total Risks Tracked', value: risks.length, sub:'Across 3 validation case studies', color:'var(--accent)'},
+    {label:'Critical / High', value: counts.Critical+counts.High, sub: counts.Critical+' critical · '+counts.High+' high', color:'var(--critical)'},
+    {label:'Avg. Residual Score', value: avg, sub:'out of 25', color:'var(--high)'},
+    {label:'Top Priority Risk', value: '#'+top.residual, sub: top.name.length>28? top.name.slice(0,26)+'…': top.name, color:'var(--critical)'},
+    {label:'Medium / Low', value: counts.Medium+counts.Low, sub: counts.Medium+' medium · '+counts.Low+' low', color:'var(--low)'},
+  ];
+  document.getElementById('kpiRow').innerHTML = cards.map(c=>`
+    <div class="kpi" style="--kc:${c.color}">
+      <div class="label">${c.label}</div>
+      <div class="value">${c.value}</div>
+      <div class="sub">${c.sub}</div>
+    </div>`).join('');
+}
+
+/* ================= MATRIX ================= */
+function cellColor(score){
+  if(score>=20) return {bg:'rgba(226,88,59,0.28)'};
+  if(score>=12) return {bg:'rgba(239,163,87,0.24)'};
+  if(score>=6) return {bg:'rgba(239,206,104,0.20)'};
+  return {bg:'rgba(111,203,148,0.18)'};
+}
+let selectedRisk = null;
+
+function renderMatrix(){
+  const grid = document.getElementById('matrixGrid');
+  grid.innerHTML='';
+  // 5 rows (likelihood 5 top -> 1 bottom), 5 cols (impact 1 -> 5)
+  for(let l=5; l>=1; l--){
+    for(let im=1; im<=5; im++){
+      const score = l*im;
+      const c = cellColor(score);
+      const div = document.createElement('div');
+      div.className='mcell';
+      div.style.background = c.bg;
+      div.dataset.l=l; div.dataset.i=im;
+      grid.appendChild(div);
+    }
+  }
+  document.getElementById('matrixAxisX').innerHTML = [1,2,3,4,5].map(n=>`<div>${n}</div>`).join('');
+
+  // place dots - jitter within cell for duplicates
+  const cellCounts = {};
+  risks.forEach(r=>{
+    const key = r.l+'-'+r.i;
+    cellCounts[key] = cellCounts[key] || [];
+    cellCounts[key].push(r);
+  });
+  Object.values(cellCounts).forEach(group=>{
+    group.forEach((r, idx)=>{
+      const col = r.i; // 1..5
+      const row = 5 - r.l; // 0..4 from top
+      const n = group.length;
+      const jitterX = n>1 ? (idx-(n-1)/2) * 16 : 0;
+      const jitterY = n>1 ? ((idx%2===0)? -8:8) : 0;
+      const leftPct = ((col-1)/5 + 0.5/5) * 100;
+      const topPct = (row/5 + 0.5/5) * 100;
+      const dot = document.createElement('div');
+      dot.className='dot';
+      dot.style.left = `calc(${leftPct}% + ${jitterX}px)`;
+      dot.style.top = `calc(${topPct}% + ${jitterY}px)`;
+      dot.style.background = TIER_COLOR[r.tier].replace('var(','').replace(')','');
+      dot.style.background = getComputedColor(r.tier);
+      dot.dataset.id = r.id;
+      dot.title = r.name;
+      dot.addEventListener('click', ()=> selectRisk(r.id));
+      grid.appendChild(dot);
+    });
+  });
+}
+function getComputedColor(tier){
+  const map = {Critical:'#E2583B', High:'#EFA357', Medium:'#EFCE68', Low:'#6FCB94'};
+  return map[tier];
+}
+
+function selectRisk(id){
+  selectedRisk = id;
+  document.querySelectorAll('.dot').forEach(d=> d.classList.toggle('active', +d.dataset.id===id));
+  document.querySelectorAll('#riskTableBody tr').forEach(tr=> tr.classList.toggle('selected', +tr.dataset.id===id));
+  const r = risks.find(x=>x.id===id);
+  const box = document.getElementById('riskDetail');
+  box.innerHTML = `
+    <div class="rd-title">${r.name}</div>
+    <span class="tier-badge" style="background:${TIER_SOFT[r.tier].replace('var(','').replace(')','')};color:${getComputedColor(r.tier)}">${r.tier.toUpperCase()}</span>
+    <div class="rd-meta">
+      <span>BUSINESS: ${r.biz}</span>
+      <span>CATEGORY: ${r.cat}</span>
+      <span>L×I: ${r.l}×${r.i} = ${r.raw}</span>
+      <span>CEM: ${r.cem}</span>
+      <span>RESIDUAL: ${r.residual}</span>
+    </div>`;
+  box.style.background = 'var(--panel-alt)';
+}
+
+/* ================= TABLE + FILTERS ================= */
+let activeFilter = 'All';
+function renderFilters(){
+  const tiers = ['All','Critical','High','Medium','Low'];
+  document.getElementById('filterRow').innerHTML = tiers.map(t=>
+    `<button class="chip ${t===activeFilter?'active':''}" data-t="${t}">${t}</button>`
+  ).join('');
+  document.querySelectorAll('.chip').forEach(chip=>{
+    chip.addEventListener('click', ()=>{ activeFilter = chip.dataset.t; renderFilters(); renderTable(); });
+  });
+}
+function renderTable(){
+  const body = document.getElementById('riskTableBody');
+  const list = [...risks]
+    .filter(r=> activeFilter==='All' || r.tier===activeFilter)
+    .sort((a,b)=> b.residual-a.residual);
+  body.innerHTML = list.map(r=>`
+    <tr data-id="${r.id}" class="${selectedRisk===r.id?'selected':''}">
+      <td>${r.name}</td>
+      <td class="biz-tag">${r.biz}</td>
+      <td>
+        <div class="score-bar-wrap">
+          <div class="score-bar-bg"><div class="score-bar-fill" style="width:${r.residual/25*100}%; background:${getComputedColor(r.tier)}"></div></div>
+          <div class="score-num">${r.residual}</div>
+        </div>
+      </td>
+      <td><span class="tier-badge" style="background:${TIER_SOFT[r.tier].replace('var(','').replace(')','')}; color:${getComputedColor(r.tier)}">${r.tier}</span></td>
+    </tr>`).join('');
+  document.querySelectorAll('#riskTableBody tr').forEach(tr=>{
+    tr.addEventListener('click', ()=> selectRisk(+tr.dataset.id));
+  });
+}
+
+/* ================= NIST RING ================= */
+function renderNist(){
+  const size=280, cx=140, cy=140, r=100;
+  let svg = `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">`;
+  svg += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--border)" stroke-width="1.5" stroke-dasharray="2 5"/>`;
+  nistFns.forEach((fn,idx)=>{
+    const angle = (Math.PI*2*idx/nistFns.length) - Math.PI/2;
+    const x = cx + r*Math.cos(angle);
+    const y = cy + r*Math.sin(angle);
+    const nextAngle = (Math.PI*2*(idx+1)/nistFns.length) - Math.PI/2;
+    const x2 = cx + r*Math.cos(nextAngle);
+    const y2 = cy + r*Math.sin(nextAngle);
+    svg += `<line x1="${x}" y1="${y}" x2="${x2}" y2="${y2}" stroke="var(--border)" stroke-width="1"/>`;
+  });
+  nistFns.forEach((fn,idx)=>{
+    const angle = (Math.PI*2*idx/nistFns.length) - Math.PI/2;
+    const x = cx + r*Math.cos(angle);
+    const y = cy + r*Math.sin(angle);
+    svg += `<g class="nist-node" data-key="${fn.key}">
+      <circle cx="${x}" cy="${y}" r="22" fill="var(--panel-alt)" stroke="var(--accent)" stroke-width="1.5"/>
+      <text x="${x}" y="${y+4}" text-anchor="middle" font-size="9" fill="var(--text)">${fn.key.slice(0,4).toUpperCase()}</text>
+    </g>`;
+  });
+  svg += `<circle cx="${cx}" cy="${cy}" r="34" fill="var(--panel)" stroke="var(--border)" stroke-width="1"/>
+    <text x="${cx}" y="${cy-4}" text-anchor="middle" font-size="9" fill="var(--text-faint)" font-family="var(--font-mono)">NIST</text>
+    <text x="${cx}" y="${cy+9}" text-anchor="middle" font-size="9" fill="var(--text-faint)" font-family="var(--font-mono)">CSF 2.0</text>`;
+  svg += `</svg>`;
+  document.getElementById('nistRing').innerHTML = svg;
+  document.querySelectorAll('.nist-node').forEach(node=>{
+    node.addEventListener('click', ()=> showNistDetail(node.dataset.key));
+  });
+  showNistDetail(nistFns[0].key);
+}
+function showNistDetail(key){
+  const fn = nistFns.find(f=>f.key===key);
+  document.getElementById('nistDetailBox').innerHTML = `
+    <span class="tag">${fn.key}</span>
+    <h3>${fn.desc}</h3>
+    <p style="margin:0;color:var(--text-dim);">${fn.sme}</p>`;
+}
+
+/* ================= ACCORDION ================= */
+function renderAccordion(){
+  const wrap = document.getElementById('accordion');
+  wrap.innerHTML = mitigations.map((m,idx)=>`
+    <div class="accordion-item">
+      <div class="acc-head" data-idx="${idx}"><span>${m.cat}</span><span class="chev">›</span></div>
+      <div class="acc-body" data-idx="${idx}">
+        <div class="tier-col"><span class="tier-label" style="color:var(--low)">Tier 1 · Low cost</span><p>${m.t1}</p></div>
+        <div class="tier-col"><span class="tier-label" style="color:var(--high)">Tier 2 · Moderate</span><p>${m.t2}</p></div>
+        <div class="tier-col"><span class="tier-label" style="color:var(--critical)">Tier 3 · Strategic</span><p>${m.t3}</p></div>
+      </div>
+    </div>`).join('');
+  document.querySelectorAll('.acc-head').forEach(head=>{
+    head.addEventListener('click', ()=>{
+      const idx = head.dataset.idx;
+      head.classList.toggle('open');
+      document.querySelector(`.acc-body[data-idx="${idx}"]`).classList.toggle('open');
+    });
+  });
+  // open first by default
+  wrap.querySelector('.acc-head').classList.add('open');
+  wrap.querySelector('.acc-body').classList.add('open');
+}
+
+/* ================= CASE STUDIES ================= */
+function renderCaseStudies(){
+  const grid = document.getElementById('caseGrid');
+  grid.innerHTML = caseStudies.map(cs=>{
+    const items = cs.ids.map(id=>risks.find(r=>r.id===id));
+    const bars = items.map(r=>`
+      <div class="case-bar-row">
+        <div class="rn">${r.name}</div>
+        <div class="case-bar-bg"><div class="case-bar-fill" style="width:${r.residual/25*100}%; background:${getComputedColor(r.tier)}"></div></div>
+        <div class="case-score">${r.residual}</div>
+      </div>`).join('');
+    return `<div class="case-card">
+      <h3>${cs.name}</h3>
+      <div class="sector">${cs.sector}</div>
+      ${bars}
+      <div class="case-summary">${cs.summary}</div>
+    </div>`;
+  }).join('');
+}
+
+/* ================= CHECKLIST ================= */
+const checkState = {};
+Object.entries(checklist).forEach(([group, items])=>{
+  items.forEach((_,i)=> checkState[group+'-'+i] = false);
+});
+function totalCheck(){
+  const vals = Object.values(checkState);
+  return {done: vals.filter(Boolean).length, total: vals.length};
+}
+function renderChecklist(){
+  const wrap = document.getElementById('checkGroups');
+  wrap.innerHTML = Object.entries(checklist).map(([group, items])=>`
+    <div class="check-group">
+      <h4>${group}</h4>
+      ${items.map((label,i)=>{
+        const key = group+'-'+i;
+        const isDone = checkState[key];
+        return `<div class="check-item ${isDone?'done':''}" data-key="${key}">
+          <span class="checkbox ${isDone?'done':''}">
+            <svg viewBox="0 0 16 16" fill="none"><path d="M3 8l3.5 3.5L13 5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          <span>${label}</span>
+        </div>`;
+      }).join('')}
+    </div>`).join('');
+  document.querySelectorAll('.check-item').forEach(item=>{
+    item.addEventListener('click', ()=>{
+      const key = item.dataset.key;
+      checkState[key] = !checkState[key];
+      renderChecklist();
+      renderProgress();
+    });
+  });
+}
+function renderProgress(){
+  const {done,total} = totalCheck();
+  document.getElementById('progressFill').style.width = (done/total*100)+'%';
+  document.getElementById('progressLabel').textContent = `${done} / ${total} complete`;
+}
+
+/* ================= INIT ================= */
+renderKPIs();
+renderMatrix();
+renderFilters();
+renderTable();
+renderNist();
+renderAccordion();
+renderCaseStudies();
+renderChecklist();
+renderProgress();
+</script>
+</body>
+</html>
